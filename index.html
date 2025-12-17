@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="AI Snake: Retro Revival - Classic Snake game enhanced with adaptive AI that learns from your play style">
+    <meta name="theme-color" content="#00ff41">
+    <title>AI Snake: Retro Revival - Kiro Heroes Challenge</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="game-container" role="main" aria-label="AI Snake Game">
+        <header role="banner">
+            <h1 id="game-title">🐍 AI SNAKE: RETRO REVIVAL</h1>
+            <p>Classic Snake with Modern AI Intelligence</p>
+        </header>
+        
+        <div class="game-info" role="region" aria-label="Game Statistics">
+            <div class="score-board" role="status" aria-live="polite" aria-atomic="true">
+                <div class="score">Score: <span id="score" aria-label="Current score">0</span></div>
+                <div class="high-score">High Score: <span id="highScore" aria-label="High score">0</span></div>
+                <div class="level">Level: <span id="level" aria-label="Current level">1</span></div>
+            </div>
+            
+            <div class="ai-panel" role="complementary" aria-label="AI Coach Panel">
+                <h3 id="ai-coach-heading">🤖 AI Coach</h3>
+                <div id="aiCommentary" role="status" aria-live="polite" aria-atomic="true">
+                    Welcome! I'll analyze your play style and adapt the game...
+                </div>
+                <div class="ai-stats" role="status" aria-live="polite">
+                    <div>Difficulty: <span id="aiDifficulty" aria-label="AI difficulty level">Adaptive</span></div>
+                    <div>Pattern: <span id="aiPattern" aria-label="Detected play pattern">Learning...</span></div>
+                    <div>Skill Level: <span id="aiSkillLevel" aria-label="Player skill level">Analyzing...</span></div>
+                    <div>Games Played: <span id="aiGamesPlayed" aria-label="Total games played">0</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <canvas id="gameCanvas" width="600" height="400" 
+                role="application" 
+                aria-label="Snake game board. Use arrow keys or WASD to control the snake."
+                tabindex="0"></canvas>
+        
+        <div class="controls" role="group" aria-label="Game controls">
+            <button id="startBtn" 
+                    aria-label="Start new game" 
+                    aria-describedby="start-help">
+                Start Game
+            </button>
+            <button id="pauseBtn" 
+                    aria-label="Pause or resume game" 
+                    aria-describedby="pause-help">
+                Pause
+            </button>
+            <button id="resetBtn" 
+                    aria-label="Reset game to initial state" 
+                    aria-describedby="reset-help">
+                Reset
+            </button>
+        </div>
+        
+        <!-- Mobile touch controls -->
+        <div class="mobile-controls" role="group" aria-label="Mobile directional controls">
+            <div class="dpad">
+                <button class="dpad-btn dpad-up" aria-label="Move up" data-direction="up">▲</button>
+                <button class="dpad-btn dpad-left" aria-label="Move left" data-direction="left">◄</button>
+                <button class="dpad-btn dpad-right" aria-label="Move right" data-direction="right">►</button>
+                <button class="dpad-btn dpad-down" aria-label="Move down" data-direction="down">▼</button>
+            </div>
+        </div>
+        
+        <div class="instructions" role="contentinfo">
+            <h3>How to Play</h3>
+            <p>Use arrow keys or WASD to control the snake. The AI will adapt the game difficulty and provide coaching based on your performance!</p>
+            <p><strong>Controls:</strong> ↑↓←→ or WASD keys | Space: Start/Pause | R: Reset</p>
+            <p class="mobile-hint"><strong>Mobile:</strong> Use the on-screen directional pad to control the snake</p>
+        </div>
+        
+        <!-- Hidden helper text for screen readers -->
+        <div class="sr-only">
+            <span id="start-help">Starts a new game or restarts after game over</span>
+            <span id="pause-help">Pauses the game when playing, resumes when paused</span>
+            <span id="reset-help">Resets the game to the initial state</span>
+        </div>
+    </div>
+    
+    <!-- Data persistence -->
+    <script src="dataStorage.js"></script>
+    
+    <!-- Core game files -->
+    <script src="grid.js"></script>
+    <script src="snake.js"></script>
+    <script src="gameEngine.js"></script>
+    
+    <!-- AI Engine files -->
+    <script src="performanceAnalyzer.js"></script>
+    <script src="adaptiveDifficulty.js"></script>
+    <script src="smartFoodPlacer.js"></script>
+    <script src="aiCommentary.js"></script>
+    <script src="aiEngine.js"></script>
+    
+    <!-- Testing framework -->
+    <script src="https://unpkg.com/fast-check/lib/bundle.js"></script>
+    <script src="tests.js"></script>
+    <script src="integration-tests.js"></script>
+    
+    <!-- Main application -->
+    <script src="main.js"></script>
+</body>
+</html>

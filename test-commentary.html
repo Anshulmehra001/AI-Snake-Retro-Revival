@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Commentary Property Tests</title>
+    <script src="https://cdn.jsdelivr.net/npm/fast-check/lib/bundle.js"></script>
+</head>
+<body>
+    <h1>AI Commentary Property Tests</h1>
+    <div id="results"></div>
+
+    <!-- Load required classes -->
+    <script src="aiCommentary.js"></script>
+
+    <script>
+        /**
+         * Property Test 19: High Score Achievement Recognition
+         * **Feature: ai-snake-retro, Property 19: High Score Achievement Recognition**
+         * **Validates: Requirements 6.2**
+         */
+        function testHighScoreAchievementRecognition() {
+            console.log('Running Property Test 19: High Score Achievement Recognition');
+            
+            const property = fc.property(
+                fc.integer({ min: 0, max: 500 }), // previous high score
+                fc.integer({ min: 0, max: 1000 }), // new score
+                (previousHighScore, newScore) => {
+                    const commentary = new AICommentaryGenerator();
+                    
+                    // Set up previous high score
+                    commentary.lastHighScore = previousHighScore;
+                    
+                    // Clear any existing messages
+                    commentary.clearMessage();
+                    
+                    // Check for high score achievement
+                    commentary.checkForHighScoreAchievement(newScore);
+                    
+                    const currentMessage = commentary.getCurrentMessage();
+                    
+                    // Property: Should display congratulatory message when new score exceeds high score
+                    if (newScore > previousHighScore) {
+                        // Should have a congratulatory message
+                        if (!currentMessage || currentMessage.length === 0) {
+                            return false;
+                        }
+                        
+                        // Message should contain celebration indicators
+                        const celebrationIndicators = ['🎉', '🏆', '🌟', '🎊', 'HIGH SCORE', 'NEW', 'AMAZING', 'INCREDIBLE', 'OUTSTANDING'];
+                        const hasCelebration = celebrationIndicators.some(indicator => 
+                            currentMessage.toUpperCase().includes(indicator.toUpperCase())
+                        );
+                        
+                        return hasCelebration;
+                    } else {
+                        // Should not have triggered a high score message if score didn't exceed previous
+                        return currentMessage === '';
+                    }
+                }
+            );
+            
+            try {
+                fc.assert(property, { numRuns: 100 });
+                console.log('✅ Property Test 19 PASSED: High Score Achievement Recognition');
+                document.getElementById('results').innerHTML += '<p>✅ Property Test 19 PASSED: High Score Achievement Recognition</p>';
+                return true;
+            } catch (error) {
+                console.error('❌ Property Test 19 FAILED: High Score Achievement Recognition');
+                console.error('Counterexample:', error.counterexample);
+                console.error('Error:', error.message);
+                document.getElementById('results').innerHTML += '<p>❌ Property Test 19 FAILED: ' + error.message + '</p>';
+                return false;
+            }
+        }
+
+        /**
+         * Property Test 20: Performance Improvement Detection
+         * **Feature: ai-snake-retro, Property 20: Performance Improvement Detection**
+         * **Validates: Requirements 6.3**
+         */
+        function testPerformanceImprovementDetection() {
+            console.log('Running Property Test 20: Performance Improvement Detection');
+            
+            const property = fc.property(
+                fc.array(fc.integer({ min: 10, max: 100 }), { minLength: 3, maxLength: 5 }), // older scores
+                fc.array(fc.integer({ min: 50, max: 200 }), { minLength: 3, maxLength: 3 }), // recent improved scores
+                (olderScores, recentScores) => {
+                    const commentary = new AICommentaryGenerator();
+                    
+                    // Simulate older games
+                    olderScores.forEach(score => {
+                        commentary.recentPerformance.push({
+                            score: score,
+                            survivalTime: score * 100, // Simulate survival time
+                            timestamp: Date.now() - Math.random() * 60000 // Random past time
+                        });
+                    });
+                    
+                    // Simulate recent improved games
+                    recentScores.forEach(score => {
+                        commentary.recentPerformance.push({
+                            score: score,
+                            survivalTime: score * 100,
+                            timestamp: Date.now() - Math.random() * 10000 // More recent
+                        });
+                    });
+                    
+                    // Clear any existing messages
+                    commentary.clearMessage();
+                    
+                    // Check for improvement
+                    commentary.checkForImprovement({});
+                    
+                    const currentMessage = commentary.getCurrentMessage();
+                    
+                    // Calculate if there should be improvement detected
+                    const recentAvg = recentScores.reduce((a, b) => a + b, 0) / recentScores.length;
+                    const olderAvg = olderScores.reduce((a, b) => a + b, 0) / olderScores.length;
+                    const hasSignificantImprovement = recentAvg > olderAvg * 1.2; // 20% improvement
+                    
+                    // Property: Should display improvement message when recent performance is significantly better
+                    if (hasSignificantImprovement) {
+                        if (!currentMessage || currentMessage.length === 0) {
+                            return false;
+                        }
+                        
+                        // Message should contain improvement indicators
+                        const improvementIndicators = ['📈', '🔥', '⬆️', '💪', '🎯', 'IMPROVEMENT', 'BETTER', 'PROGRESS', 'GREAT'];
+                        const hasImprovementMessage = improvementIndicators.some(indicator => 
+                            currentMessage.toUpperCase().includes(indicator.toUpperCase())
+                        );
+                        
+                        return hasImprovementMessage;
+                    }
+                    
+                    // If no significant improvement, any message state is acceptable
+                    return true;
+                }
+            );
+            
+            try {
+                fc.assert(property, { numRuns: 100 });
+                console.log('✅ Property Test 20 PASSED: Performance Improvement Detection');
+                document.getElementById('results').innerHTML += '<p>✅ Property Test 20 PASSED: Performance Improvement Detection</p>';
+                return true;
+            } catch (error) {
+                console.error('❌ Property Test 20 FAILED: Performance Improvement Detection');
+                console.error('Counterexample:', error.counterexample);
+                console.error('Error:', error.message);
+                document.getElementById('results').innerHTML += '<p>❌ Property Test 20 FAILED: ' + error.message + '</p>';
+                return false;
+            }
+        }
+
+        /**
+         * Property Test 21: Struggle Pattern Response
+         * **Feature: ai-snake-retro, Property 21: Struggle Pattern Response**
+         * **Validates: Requirements 6.4**
+         */
+        function testStrugglePatternResponse() {
+            console.log('Running Property Test 21: Struggle Pattern Response');
+            
+            const property = fc.property(
+                fc.integer({ min: 3, max: 8 }), // number of quick deaths
+                fc.constantFrom('wall', 'self'), // primary death cause
+                (quickDeaths, primaryCause) => {
+                    const commentary = new AICommentaryGenerator();
+                    
+                    // Simulate multiple quick deaths
+                    commentary.strugglingCount = quickDeaths;
+                    
+                    // Create death cause metrics that show a pattern
+                    const metrics = {
+                        deathCauses: {
+                            wall: primaryCause === 'wall' ? 8 : 2,
+                            self: primaryCause === 'self' ? 8 : 2
+                        }
+                    };
+                    
+                    // Clear any existing messages
+                    commentary.clearMessage();
+                    
+                    // Check for struggle pattern
+                    commentary.checkForStrugglePattern(metrics);
+                    
+                    const currentMessage = commentary.getCurrentMessage();
+                    
+                    // Property: Should provide helpful tips when player is struggling
+                    if (quickDeaths >= 3) {
+                        if (!currentMessage || currentMessage.length === 0) {
+                            return false;
+                        }
+                        
+                        // Message should contain helpful indicators
+                        const helpfulIndicators = ['💡', '🎯', '🧠', '🐌', '🔄', '⚡', 'TIP', 'TRY', 'FOCUS', 'AVOID', 'PLAN'];
+                        const hasHelpfulMessage = helpfulIndicators.some(indicator => 
+                            currentMessage.toUpperCase().includes(indicator.toUpperCase())
+                        );
+                        
+                        return hasHelpfulMessage;
+                    }
+                    
+                    // If not struggling enough, any message state is acceptable
+                    return true;
+                }
+            );
+            
+            try {
+                fc.assert(property, { numRuns: 100 });
+                console.log('✅ Property Test 21 PASSED: Struggle Pattern Response');
+                document.getElementById('results').innerHTML += '<p>✅ Property Test 21 PASSED: Struggle Pattern Response</p>';
+                return true;
+            } catch (error) {
+                console.error('❌ Property Test 21 FAILED: Struggle Pattern Response');
+                console.error('Counterexample:', error.counterexample);
+                console.error('Error:', error.message);
+                document.getElementById('results').innerHTML += '<p>❌ Property Test 21 FAILED: ' + error.message + '</p>';
+                return false;
+            }
+        }
+
+        /**
+         * Property Test 22: Commentary Uniqueness
+         * **Feature: ai-snake-retro, Property 22: Commentary Uniqueness**
+         * **Validates: Requirements 6.5**
+         */
+        function testCommentaryUniqueness() {
+            console.log('Running Property Test 22: Commentary Uniqueness');
+            
+            const property = fc.property(
+                fc.array(fc.constantFrom('welcome', 'highScore', 'improvement', 'struggle'), { minLength: 6, maxLength: 10 }), // message types
+                (messageTypes) => {
+                    const commentary = new AICommentaryGenerator();
+                    
+                    const generatedMessages = [];
+                    
+                    // Generate multiple messages of the same type
+                    messageTypes.forEach(type => {
+                        const message = commentary.generateContextualMessage(type);
+                        if (message && message.length > 0) {
+                            generatedMessages.push(message);
+                            
+                            // Simulate setting the message to update history
+                            commentary.setMessage(message);
+                        }
+                    });
+                    
+                    // Property: Within any 5-message window, no message should be repeated
+                    const windowSize = 5;
+                    
+                    for (let i = 0; i <= generatedMessages.length - windowSize; i++) {
+                        const window = generatedMessages.slice(i, i + windowSize);
+                        const uniqueMessages = new Set(window);
+                        
+                        // Check if all messages in this window are unique
+                        if (uniqueMessages.size !== window.length) {
+                            return false; // Found duplicate in 5-message window
+                        }
+                    }
+                    
+                    return true;
+                }
+            );
+            
+            try {
+                fc.assert(property, { numRuns: 100 });
+                console.log('✅ Property Test 22 PASSED: Commentary Uniqueness');
+                document.getElementById('results').innerHTML += '<p>✅ Property Test 22 PASSED: Commentary Uniqueness</p>';
+                return true;
+            } catch (error) {
+                console.error('❌ Property Test 22 FAILED: Commentary Uniqueness');
+                console.error('Counterexample:', error.counterexample);
+                console.error('Error:', error.message);
+                document.getElementById('results').innerHTML += '<p>❌ Property Test 22 FAILED: ' + error.message + '</p>';
+                return false;
+            }
+        }
+
+        // Run tests when page loads
+        window.addEventListener('load', () => {
+            console.log('🧪 Starting AI Commentary Property Tests');
+            
+            const test19Result = testHighScoreAchievementRecognition();
+            const test20Result = testPerformanceImprovementDetection();
+            const test21Result = testStrugglePatternResponse();
+            const test22Result = testCommentaryUniqueness();
+            
+            const passedTests = [test19Result, test20Result, test21Result, test22Result].filter(Boolean).length;
+            const totalTests = 4;
+            
+            console.log(`📊 Test Summary: ${passedTests}/${totalTests} AI Commentary tests passed`);
+            document.getElementById('results').innerHTML += `<h2>📊 Test Summary: ${passedTests}/${totalTests} AI Commentary tests passed</h2>`;
+            
+            if (passedTests === totalTests) {
+                console.log('🎉 All AI Commentary property tests passed!');
+                document.getElementById('results').innerHTML += '<p>🎉 All AI Commentary property tests passed!</p>';
+            } else {
+                console.log('⚠️ Some tests failed. Check the console for details.');
+                document.getElementById('results').innerHTML += '<p>⚠️ Some tests failed. Check the console for details.</p>';
+            }
+        });
+    </script>
+</body>
+</html>

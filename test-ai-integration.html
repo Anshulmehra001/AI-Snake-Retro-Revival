@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Integration Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/fast-check/lib/bundle.js"></script>
+</head>
+<body>
+    <h1>AI Integration Property Tests</h1>
+    <div id="results"></div>
+
+    <!-- Load all required classes -->
+    <script src="grid.js"></script>
+    <script src="snake.js"></script>
+    <script src="performanceAnalyzer.js"></script>
+    <script src="adaptiveDifficulty.js"></script>
+    <script src="smartFoodPlacer.js"></script>
+    <script src="aiCommentary.js"></script>
+    <script src="aiEngine.js"></script>
+
+    <script>
+        function testGameEndDataPersistence() {
+            console.log('Running Property Test 26: Game End Data Persistence');
+            
+            const property = fc.property(
+                fc.integer({ min: 0, max: 100 }), // score
+                fc.integer({ min: 1, max: 5 }), // level
+                fc.integer({ min: 3, max: 10 }), // snake length
+                fc.constantFrom('wall', 'self'), // death cause
+                fc.integer({ min: 5000, max: 30000 }), // survival time
+                (score, level, length, cause, survivalTime) => {
+                    // Clear localStorage first
+                    localStorage.removeItem('snakePerformanceData');
+                    localStorage.removeItem('snakeAIState');
+                    
+                    // Create AI Engine with mock grid
+                    const mockGrid = { cols: 30, rows: 20 };
+                    const aiEngine = new AIEngine(mockGrid);
+                    
+                    // Simulate game start
+                    aiEngine.onGameEvent('gameStart', { timestamp: Date.now() - survivalTime });
+                    
+                    // Simulate game end
+                    const gameEndData = {
+                        score: score,
+                        level: level,
+                        length: length,
+                        cause: cause,
+                        survivalTime: survivalTime
+                    };
+                    
+                    aiEngine.onGameEvent('gameOver', gameEndData);
+                    
+                    // Property: Performance statistics should be saved
+                    const savedPerformanceData = localStorage.getItem('snakePerformanceData');
+                    const savedAIState = localStorage.getItem('snakeAIState');
+                    
+                    if (!savedPerformanceData) {
+                        console.log('Missing performance data');
+                        return false;
+                    }
+                    
+                    if (!savedAIState) {
+                        console.log('Missing AI state');
+                        return false;
+                    }
+                    
+                    try {
+                        const performanceData = JSON.parse(savedPerformanceData);
+                        const aiStateData = JSON.parse(savedAIState);
+                        
+                        return performanceData.metrics && performanceData.timestamp && 
+                               aiStateData.aiState && aiStateData.timestamp;
+                    } catch (e) {
+                        console.log('Parse error:', e);
+                        return false;
+                    }
+                }
+            );
+            
+            try {
+                fc.assert(property, { numRuns: 10 });
+                console.log('✅ Property Test 26 PASSED: Game End Data Persistence');
+                document.getElementById('results').innerHTML += '<p>✅ Property Test 26 PASSED</p>';
+                return true;
+            } catch (error) {
+                console.error('❌ Property Test 26 FAILED: Game End Data Persistence');
+                console.error('Counterexample:', error.counterexample);
+                console.error('Error:', error.message);
+                document.getElementById('results').innerHTML += '<p>❌ Property Test 26 FAILED: ' + error.message + '</p>';
+                return false;
+            }
+        }
+
+        function testStorageDataCompleteness() {
+            console.log('Running Property Test 27: Storage Data Completeness');
+            
+            const property = fc.property(
+                fc.integer({ min: 1, max: 3 }), // number of games to simulate
+                fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 3 }), // scores
+                fc.array(fc.integer({ min: 10000, max: 60000 }), { minLength: 1, maxLength: 3 }), // survival times
+                fc.array(fc.constantFrom('wall', 'self'), { minLength: 1, maxLength: 3 }), // death causes
+                (gameCount, scores, survivalTimes, deathCauses) => {
+                    // Clear localStorage first
+                    localStorage.removeItem('snakePerformanceData');
+                    localStorage.removeItem('snakeAIState');
+                    
+                    // Create AI Engine with mock grid
+                    const mockGrid = { cols: 30, rows: 20 };
+                    const aiEngine = new AIEngine(mockGrid);
+                    
+                    // Simulate multiple games
+                    for (let i = 0; i < Math.min(gameCount, scores.length); i++) {
+                        const score = scores[i];
+                        const survivalTime = survivalTimes[i % survivalTimes.length];
+                        const deathCause = deathCauses[i % deathCauses.length];
+                        
+                        // Simulate game start and end
+                        aiEngine.onGameEvent('gameStart', { timestamp: Date.now() - survivalTime });
+                        
+                        // Simulate game end
+                        aiEngine.onGameEvent('gameOver', {
+                            score: score,
+                            level: Math.floor(score / 50) + 1,
+                            length: Math.floor(score / 10) + 3,
+                            cause: deathCause,
+                            survivalTime: survivalTime
+                        });
+                    }
+                    
+                    // Property: Saved data should include all required components
+                    const savedData = localStorage.getItem('snakePerformanceData');
+                    
+                    if (!savedData) {
+                        return false;
+                    }
+                    
+                    try {
+                        const parsedData = JSON.parse(savedData);
+                        const metrics = parsedData.metrics;
+                        
+                        if (!metrics) {
+                            return false;
+                        }
+                        
+                        // Check all required fields
+                        return typeof metrics.gamesPlayed === 'number' && metrics.gamesPlayed > 0 &&
+                               typeof metrics.totalScore === 'number' &&
+                               typeof metrics.totalSurvivalTime === 'number' &&
+                               typeof metrics.averageSurvivalTime === 'number' &&
+                               metrics.deathCauses && 
+                               typeof metrics.deathCauses.wall === 'number' &&
+                               typeof metrics.deathCauses.self === 'number' &&
+                               Array.isArray(metrics.movementPatterns) &&
+                               Array.isArray(metrics.recentScores);
+                    } catch (e) {
+                        return false;
+                    }
+                }
+            );
+            
+            try {
+                fc.assert(property, { numRuns: 10 });
+                console.log('✅ Property Test 27 PASSED: Storage Data Completeness');
+                document.getElementById('results').innerHTML += '<p>✅ Property Test 27 PASSED</p>';
+                return true;
+            } catch (error) {
+                console.error('❌ Property Test 27 FAILED: Storage Data Completeness');
+                console.error('Counterexample:', error.counterexample);
+                console.error('Error:', error.message);
+                document.getElementById('results').innerHTML += '<p>❌ Property Test 27 FAILED: ' + error.message + '</p>';
+                return false;
+            }
+        }
+
+        // Run tests when page loads
+        window.addEventListener('load', () => {
+            console.log('🧪 Starting AI Integration Property Tests');
+            
+            const test26Result = testGameEndDataPersistence();
+            const test27Result = testStorageDataCompleteness();
+            
+            const passedTests = [test26Result, test27Result].filter(Boolean).length;
+            const totalTests = 2;
+            
+            console.log(`📊 Test Summary: ${passedTests}/${totalTests} tests passed`);
+            document.getElementById('results').innerHTML += `<h2>📊 Test Summary: ${passedTests}/${totalTests} tests passed</h2>`;
+            
+            if (passedTests === totalTests) {
+                console.log('🎉 All AI integration tests passed!');
+                document.getElementById('results').innerHTML += '<p>🎉 All AI integration tests passed!</p>';
+            } else {
+                console.log('⚠️ Some tests failed. Check the console for details.');
+                document.getElementById('results').innerHTML += '<p>⚠️ Some tests failed. Check the console for details.</p>';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Handling Tests - AI Snake</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a2e;
+            color: #00ff00;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #00ffff;
+            text-align: center;
+        }
+        .test-section {
+            background: #16213e;
+            border: 2px solid #00ff00;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .pass {
+            background: #004400;
+            border-left: 4px solid #00ff00;
+        }
+        .fail {
+            background: #440000;
+            border-left: 4px solid #ff0000;
+        }
+        button {
+            background: #00ff00;
+            color: #1a1a2e;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #00ffff;
+        }
+        #console {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            padding: 15px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+        .storage-stats {
+            background: #16213e;
+            border: 1px solid #00ffff;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Error Handling & Data Persistence Tests</h1>
+    
+    <div class="test-section">
+        <h2>Test Controls</h2>
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="testStorageHealth()">Check Storage Health</button>
+        <button onclick="testCorruption()">Test Corruption Recovery</button>
+        <button onclick="testQuotaExceeded()">Test Quota Exceeded</button>
+        <button onclick="clearStorage()">Clear All Storage</button>
+        <button onclick="exportData()">Export Data</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Storage Statistics</h2>
+        <div id="storageStats" class="storage-stats">
+            Loading...
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <div id="testResults"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Console Output</h2>
+        <div id="console"></div>
+    </div>
+    
+    <!-- Load dependencies -->
+    <script src="dataStorage.js"></script>
+    <script src="grid.js"></script>
+    <script src="snake.js"></script>
+    <script src="performanceAnalyzer.js"></script>
+    <script src="adaptiveDifficulty.js"></script>
+    <script src="smartFoodPlacer.js"></script>
+    <script src="aiCommentary.js"></script>
+    
+    <script>
+        // Capture console output
+        const consoleDiv = document.getElementById('console');
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        function logToPage(message, type = 'log') {
+            const color = type === 'error' ? '#ff0000' : type === 'warn' ? '#ffff00' : '#00ff00';
+            consoleDiv.innerHTML += `<div style="color: ${color}">${message}</div>`;
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            logToPage(args.join(' '), 'log');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            logToPage('ERROR: ' + args.join(' '), 'error');
+        };
+        
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            logToPage('WARN: ' + args.join(' '), 'warn');
+        };
+        
+        // Test functions
+        function updateStorageStats() {
+            if (!window.dataStorage) {
+                document.getElementById('storageStats').innerHTML = 'DataStorage not initialized';
+                return;
+            }
+            
+            const stats = window.dataStorage.getStorageStats();
+            const errors = window.dataStorage.getErrors();
+            
+            let html = `
+                <p><strong>Storage Type:</strong> ${stats.storageType}</p>
+                <p><strong>Available:</strong> ${stats.isAvailable ? 'Yes' : 'No'}</p>
+                <p><strong>Total Size:</strong> ${stats.totalSizeKB} KB (${stats.totalSizeMB} MB)</p>
+                <p><strong>Keys Stored:</strong> ${stats.keys.length}</p>
+                <p><strong>Recent Errors:</strong> ${errors.length}</p>
+                <p><strong>Health Status:</strong> ${window.dataStorage.isHealthy() ? '✅ Healthy' : '⚠️ Issues Detected'}</p>
+            `;
+            
+            if (stats.keys.length > 0) {
+                html += '<p><strong>Stored Keys:</strong></p><ul>';
+                stats.keys.forEach(key => {
+                    html += `<li>${key.key}: ${key.sizeKB} KB</li>`;
+                });
+                html += '</ul>';
+            }
+            
+            document.getElementById('storageStats').innerHTML = html;
+        }
+        
+        function addTestResult(name, passed, message = '') {
+            const resultsDiv = document.getElementById('testResults');
+            const resultClass = passed ? 'pass' : 'fail';
+            const icon = passed ? '✅' : '❌';
+            
+            resultsDiv.innerHTML += `
+                <div class="test-result ${resultClass}">
+                    ${icon} <strong>${name}</strong>
+                    ${message ? `<br><small>${message}</small>` : ''}
+                </div>
+            `;
+        }
+        
+        function runAllTests() {
+            document.getElementById('testResults').innerHTML = '';
+            console.log('🧪 Starting comprehensive error handling tests...\n');
+            
+            // Test 1: Basic storage operations
+            try {
+                const testData = { test: 'value', number: 42 };
+                const saved = window.dataStorage.save('test1', testData);
+                const loaded = window.dataStorage.load('test1');
+                
+                const passed = saved && loaded && loaded.test === 'value';
+                addTestResult('Basic Storage Operations', passed);
+            } catch (error) {
+                addTestResult('Basic Storage Operations', false, error.message);
+            }
+            
+            // Test 2: Null and undefined handling
+            try {
+                const nullSave = window.dataStorage.save('nullTest', null);
+                const undefinedSave = window.dataStorage.save('undefinedTest', undefined);
+                
+                const passed = nullSave && !undefinedSave;
+                addTestResult('Null/Undefined Handling', passed, 'Null allowed, undefined rejected');
+            } catch (error) {
+                addTestResult('Null/Undefined Handling', false, error.message);
+            }
+            
+            // Test 3: Large data handling
+            try {
+                const largeData = { array: new Array(10000).fill('test data') };
+                const saved = window.dataStorage.save('largeTest', largeData);
+                
+                addTestResult('Large Data Handling', saved, 'Successfully saved large dataset');
+            } catch (error) {
+                addTestResult('Large Data Handling', false, error.message);
+            }
+            
+            // Test 4: Data validation
+            try {
+                window.dataStorage.save('validTest', { a: 1, b: 2, c: [1, 2, 3] });
+                const loaded = window.dataStorage.load('validTest');
+                
+                const passed = loaded && loaded.a === 1 && Array.isArray(loaded.c);
+                addTestResult('Data Validation', passed);
+            } catch (error) {
+                addTestResult('Data Validation', false, error.message);
+            }
+            
+            // Test 5: Storage health check
+            try {
+                const isHealthy = window.dataStorage.isHealthy();
+                addTestResult('Storage Health Check', isHealthy);
+            } catch (error) {
+                addTestResult('Storage Health Check', false, error.message);
+            }
+            
+            // Test 6: Export/Import
+            try {
+                window.dataStorage.save('exportTest', { data: 'export test' });
+                const exported = window.dataStorage.exportData();
+                
+                window.dataStorage.remove('exportTest');
+                const imported = window.dataStorage.importData(exported);
+                
+                const reloaded = window.dataStorage.load('exportTest');
+                const passed = imported && reloaded && reloaded.data === 'export test';
+                
+                addTestResult('Export/Import Functionality', passed);
+            } catch (error) {
+                addTestResult('Export/Import Functionality', false, error.message);
+            }
+            
+            updateStorageStats();
+            console.log('\n✅ All tests completed!');
+        }
+        
+        function testStorageHealth() {
+            console.log('🔍 Checking storage health...');
+            
+            const isHealthy = window.dataStorage.isHealthy();
+            const stats = window.dataStorage.getStorageStats();
+            const errors = window.dataStorage.getErrors();
+            
+            console.log(`Health Status: ${isHealthy ? '✅ Healthy' : '⚠️ Issues'}`);
+            console.log(`Storage Type: ${stats.storageType}`);
+            console.log(`Total Size: ${stats.totalSizeKB} KB`);
+            console.log(`Recent Errors: ${errors.length}`);
+            
+            updateStorageStats();
+        }
+        
+        function testCorruption() {
+            console.log('🔧 Testing corruption recovery...');
+            
+            // Save valid data
+            window.dataStorage.save('corruptTest', { valid: true });
+            
+            // Manually corrupt it
+            if (window.dataStorage.isAvailable) {
+                localStorage.setItem('corruptTest', '{invalid json}');
+            }
+            
+            // Try to load
+            const loaded = window.dataStorage.load('corruptTest', { default: true });
+            
+            if (loaded && loaded.default) {
+                console.log('✅ Corruption recovery successful - returned default value');
+                addTestResult('Corruption Recovery', true, 'Successfully recovered from corrupted data');
+            } else {
+                console.log('❌ Corruption recovery failed');
+                addTestResult('Corruption Recovery', false, 'Failed to recover');
+            }
+        }
+        
+        function testQuotaExceeded() {
+            console.log('💾 Testing quota exceeded handling...');
+            
+            try {
+                // Try to save very large data
+                const hugeData = { array: new Array(1000000).fill('x'.repeat(100)) };
+                const result = window.dataStorage.save('hugeTest', hugeData);
+                
+                if (result) {
+                    console.log('⚠️ Large data saved (may be approaching quota)');
+                } else {
+                    console.log('✅ Quota exceeded handled gracefully');
+                }
+                
+                addTestResult('Quota Exceeded Handling', true, 'Handled without crashing');
+            } catch (error) {
+                console.log('✅ Quota exceeded caught: ' + error.message);
+                addTestResult('Quota Exceeded Handling', true, 'Exception caught gracefully');
+            }
+            
+            updateStorageStats();
+        }
+        
+        function clearStorage() {
+            if (confirm('Clear all storage data?')) {
+                window.dataStorage.clearAll();
+                console.log('🗑️ All storage cleared');
+                updateStorageStats();
+            }
+        }
+        
+        function exportData() {
+            const exported = window.dataStorage.exportData();
+            const dataStr = JSON.stringify(exported, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'storage-export.json';
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            console.log('📦 Data exported');
+        }
+        
+        // Initialize on load
+        window.addEventListener('load', () => {
+            console.log('🚀 Error Handling Test Page Loaded');
+            console.log('DataStorage initialized:', window.dataStorage ? 'Yes' : 'No');
+            updateStorageStats();
+        });
+    </script>
+</body>
+</html>

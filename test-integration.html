@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Tests - AI Snake</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #00ff41;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #00ff41;
+            text-shadow: 0 0 10px #00ff41;
+        }
+        #console {
+            background: #0a0a0a;
+            border: 2px solid #00ff41;
+            padding: 20px;
+            min-height: 400px;
+            font-size: 14px;
+            white-space: pre-wrap;
+            overflow-y: auto;
+            max-height: 600px;
+        }
+        .pass { color: #00ff41; }
+        .fail { color: #ff0066; }
+        .info { color: #ffaa00; }
+        button {
+            background: #00ff41;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #00cc33;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 AI Snake Integration Tests</h1>
+    
+    <div style="text-align: center; margin: 20px 0;">
+        <button onclick="runTests()">Run All Tests</button>
+        <button onclick="clearConsole()">Clear Console</button>
+    </div>
+    
+    <div id="console"></div>
+    
+    <!-- Core game files -->
+    <script src="grid.js"></script>
+    <script src="snake.js"></script>
+    <script src="dataStorage.js"></script>
+    
+    <!-- AI Engine files -->
+    <script src="performanceAnalyzer.js"></script>
+    <script src="adaptiveDifficulty.js"></script>
+    <script src="smartFoodPlacer.js"></script>
+    <script src="aiCommentary.js"></script>
+    <script src="aiEngine.js"></script>
+    
+    <!-- Game Engine -->
+    <script src="gameEngine.js"></script>
+    
+    <!-- Integration tests -->
+    <script src="integration-tests.js"></script>
+    
+    <script>
+        // Disable auto-run
+        window.autoRunIntegrationTests = false;
+        
+        // Capture console output
+        const consoleDiv = document.getElementById('console');
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        function appendToConsole(message, type = 'log') {
+            const span = document.createElement('span');
+            span.className = type === 'error' ? 'fail' : type === 'warn' ? 'info' : 'pass';
+            span.textContent = message + '\n';
+            consoleDiv.appendChild(span);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            appendToConsole(args.join(' '), 'log');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            appendToConsole(args.join(' '), 'error');
+        };
+        
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            appendToConsole(args.join(' '), 'warn');
+        };
+        
+        function clearConsole() {
+            consoleDiv.innerHTML = '';
+        }
+        
+        async function runTests() {
+            clearConsole();
+            console.log('Starting integration tests...\n');
+            await runAllIntegrationTests();
+        }
+        
+        // Welcome message
+        console.log('Integration Test Runner Ready');
+        console.log('Click "Run All Tests" to start testing\n');
+    </script>
+</body>
+</html>
